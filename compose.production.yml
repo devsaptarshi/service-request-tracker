@@ -1,0 +1,57 @@
+name: acme-production
+x-app: &app
+  image: acme-tracker:${RELEASE:?Set RELEASE}
+  restart: unless-stopped
+  environment: &settings
+    NODE_ENV: production
+    DATABASE_URL: ${DATABASE_URL:?Provide a private PostgreSQL URL}
+    REDIS_URL: ${REDIS_URL:?Provide a private Redis URL}
+    JWT_SECRET: ${JWT_SECRET:?Provide a random signing secret}
+    CORS_ORIGIN: https://${DOMAIN:?Set DOMAIN}
+    SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    SMTP_REQUIRE_TLS: "true"
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+services:
+  migrate:
+    image: acme-migrations:${RELEASE}
+    build: {context: ., target: build}
+    command: ["pnpm", "db:deploy"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+  api:
+    <<: *app
+    build: .
+    environment:
+      <<: *settings
+      TRUST_PROXY: "1"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+  worker:
+    <<: *app
+    pull_policy: never
+    depends_on:
+      api: {condition: service_healthy}
+    command: ["node","dist/worker.js"]
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80","443:443"]
+    environment:
+      SITE_ADDRESS: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - proxy_config:/config
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  certificates:
+  proxy_config:

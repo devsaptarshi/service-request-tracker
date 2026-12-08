@@ -1,0 +1,119 @@
+# Local development / demo stack. Every published port is bound to 127.0.0.1
+# so nothing here is reachable from the network, and Redis requires a password
+# (it stores permission caches and refresh-token state that decide access).
+#
+# NODE_ENV is "development" here on purpose: production mode refuses the
+# example JWT secret. Real deployments set NODE_ENV=production and a random
+# JWT_SECRET of 48+ characters; the app validates this at startup.
+
+x-app-environment: &app-environment
+  NODE_ENV: development
+  DATABASE_URL: postgresql://tracker:${POSTGRES_PASSWORD:-tracker_dev}@postgres:5432/service_request_tracker
+  REDIS_URL: redis://:${REDIS_PASSWORD:-tracker_redis_dev}@redis:6379
+  JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-this-before-deploying-2026}
+  JWT_ISSUER: service-request-tracker
+  SMTP_HOST: mailpit
+  SMTP_PORT: 1025
+  SMTP_FROM: service-requests@acme.local
+  CORS_ORIGIN: http://localhost:5173
+
+services:
+  migrate:
+    build:
+      context: .
+      target: build
+    command: ["pnpm", "db:deploy"]
+    environment:
+      DATABASE_URL: postgresql://tracker:${POSTGRES_PASSWORD:-tracker_dev}@postgres:5432/service_request_tracker
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  seed:
+    build:
+      context: .
+      target: build
+    command: ["pnpm", "db:seed"]
+    environment:
+      DATABASE_URL: postgresql://tracker:${POSTGRES_PASSWORD:-tracker_dev}@postgres:5432/service_request_tracker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    environment:
+      <<: *app-environment
+      PORT: 3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  worker:
+    build: .
+    command: ["node", "dist/worker.js"]
+    environment: *app-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tracker_dev}
+      POSTGRES_DB: service_request_tracker
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracker -d service_request_tracker"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-tracker_redis_dev}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  postgres_data:
+  redis_data:

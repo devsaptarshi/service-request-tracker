@@ -1,0 +1,21 @@
+# Local overlay for compose.production.yml, with a separate project and data volumes.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: rehearsal, POSTGRES_PASSWORD: rehearsal, POSTGRES_DB: tracker}
+    volumes: [rehearsal_pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","rehearsal","-d","tracker"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+  migrate:
+    depends_on:
+      postgres: {condition: service_healthy}
+  gateway:
+    ports: !override ["127.0.0.1:18080:80"]
+    environment: {SITE_ADDRESS: ":80"}
+volumes:
+  rehearsal_pg: {}
