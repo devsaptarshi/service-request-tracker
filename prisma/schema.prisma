@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ASSOCIATE
+  LEAD
+  ADMIN
+}
+
+enum RequestCategory {
+  NETWORK
+  HARDWARE
+  SOFTWARE
+  FACILITIES
+  OTHER
+}
+
+enum RequestPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum RequestStatus {
+  OPEN
+  IN_PROGRESS
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+model Organization {
+  id        String           @id @default(uuid()) @db.Uuid
+  name      String           @db.VarChar(160)
+  slug      String           @unique @db.VarChar(120)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  branches  Branch[]
+  users     User[]
+  teams     Team[]
+  requests  ServiceRequest[]
+  comments  Comment[]
+  auditLogs AuditLog[]
+
+  @@map("organizations")
+}
+
+model Branch {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  name           String             @db.VarChar(160)
+  address        String?            @db.VarChar(400)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt      DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  memberships    BranchMembership[]
+  requests       ServiceRequest[]
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, name])
+  @@index([organizationId, deletedAt])
+  @@map("branches")
+}
+
+model User {
+  id                String             @id @default(uuid()) @db.Uuid
+  organizationId    String             @map("organization_id") @db.Uuid
+  email             String             @unique @db.VarChar(320)
+  fullName          String             @map("full_name") @db.VarChar(160)
+  passwordHash      String             @map("password_hash") @db.VarChar(255)
+  role              UserRole           @default(ASSOCIATE)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branchMemberships BranchMembership[]
+  teamMemberships   TeamMembership[]
+  createdRequests   ServiceRequest[]   @relation("RequestCustomer")
+  assignedRequests  ServiceRequest[]   @relation("RequestAssignee")
+  comments          Comment[]
+  auditLogs         AuditLog[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, role, deletedAt])
+  @@map("users")
+}
+
+model BranchMembership {
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user           User     @relation(fields: [userId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  branch         Branch   @relation(fields: [branchId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@index([organizationId, branchId])
+  @@map("branch_memberships")
+}
+
+model Team {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  name           String           @db.VarChar(160)
+  scopes         String[]         @default([])
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members        TeamMembership[]
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("teams")
+}
+
+model TeamMembership {
+  teamId         String @map("team_id") @db.Uuid
+  userId         String @map("user_id") @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  team           Team   @relation(fields: [teamId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  user           User   @relation(fields: [userId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([organizationId, userId])
+  @@map("team_memberships")
+}
+
+model ServiceRequest {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  branchId       String          @map("branch_id") @db.Uuid
+  customerId     String          @map("customer_id") @db.Uuid
+  assignedToId   String?         @map("assigned_to_id") @db.Uuid
+  title          String          @db.VarChar(200)
+  description    String          @db.VarChar(5000)
+  category       RequestCategory
+  priority       RequestPriority @default(NORMAL)
+  status         RequestStatus   @default(OPEN)
+  dueAt          DateTime        @map("due_at") @db.Timestamptz(6)
+  escalatedAt    DateTime?       @map("escalated_at") @db.Timestamptz(6)
+  overdueAt      DateTime?       @map("overdue_at") @db.Timestamptz(6)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch         Branch          @relation(fields: [branchId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  customer       User            @relation("RequestCustomer", fields: [customerId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  assignedTo     User?           @relation("RequestAssignee", fields: [assignedToId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  comments       Comment[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, branchId, status, createdAt(sort: Desc)])
+  @@index([organizationId, dueAt, status])
+  @@map("service_requests")
+}
+
+model Comment {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  requestId      String         @map("request_id") @db.Uuid
+  authorId       String         @map("author_id") @db.Uuid
+  body           String         @db.VarChar(4000)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  request        ServiceRequest @relation(fields: [requestId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  author         User           @relation(fields: [authorId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, requestId, createdAt])
+  @@map("comments")
+}
+
+model AuditLog {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  actorId        String?      @map("actor_id") @db.Uuid
+  branchId       String?      @map("branch_id") @db.Uuid
+  action         String       @db.VarChar(80)
+  entityType     String       @map("entity_type") @db.VarChar(80)
+  entityId       String       @map("entity_id") @db.VarChar(80)
+  metadata       Json         @default("{}") @db.JsonB
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([organizationId, entityType, entityId])
+  @@index([organizationId, branchId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
