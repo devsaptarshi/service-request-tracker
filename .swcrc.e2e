@@ -1,0 +1,11 @@
+{
+  "jsc": {
+    "parser": { "syntax": "typescript", "decorators": true },
+    "target": "es2023",
+    "baseUrl": ".",
+    "paths": { "@app/*": ["./dist/*"] },
+    "keepClassNames": true
+  },
+  "module": { "type": "es6", "resolveFully": true },
+  "sourceMaps": "inline"
+}
