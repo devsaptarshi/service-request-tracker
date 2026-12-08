@@ -1,0 +1,65 @@
+{
+  "info": {
+    "name": "Service Request Tracker API",
+    "description": "Week 1 API smoke-test flow. Run Login first; its script stores accessToken and refreshToken for later requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "leadToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "requestId", "value": "00000000-0000-4000-8000-000000000001" },
+    { "key": "branchId", "value": "replace-with-branch-uuid" },
+    { "key": "userId", "value": "replace-with-assignee-uuid" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        { "name": "Check database and Redis", "request": { "method": "GET", "url": "{{baseUrl}}/health" } }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login as associate",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('accessToken', body.accessToken);", "pm.collectionVariables.set('refreshToken', body.refreshToken);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"associate@acme.local\",\n  \"password\": \"AcmeAssociate2026!\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        { "name": "Current user and scopes", "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('branchId', body.branchIds[0]);"] } }], "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/auth/me" } },
+        {
+          "name": "Rotate refresh token",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('accessToken', body.accessToken);", "pm.collectionVariables.set('refreshToken', body.refreshToken);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }, "url": "{{baseUrl}}/auth/refresh" }
+        }
+      ]
+    },
+    {
+      "name": "Service requests",
+      "item": [
+        { "name": "Login as lead", "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('leadToken', pm.response.json().accessToken);"] } }], "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"lead@acme.local\",\n  \"password\": \"AcmeLead2026!\"\n}" }, "url": "{{baseUrl}}/auth/login" } },
+        { "name": "Find branch lead ID", "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const lead = pm.response.json().find(user => user.role === 'LEAD');", "if (lead) pm.collectionVariables.set('userId', lead.id);"] } }], "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/users" } },
+        { "name": "List requests", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/requests?limit=20" } },
+        { "name": "Create request", "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('requestId', pm.response.json().id);"] } }], "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"title\": \"New office lighting request\",\n  \"description\": \"The lighting above the reception desk has stopped working.\",\n  \"category\": \"FACILITIES\",\n  \"priority\": \"NORMAL\"\n}" }, "url": "{{baseUrl}}/requests" } },
+        { "name": "Get request and comments", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/requests/{{requestId}}" } },
+        { "name": "Add comment", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"body\": \"I have attached the device details for troubleshooting.\"\n}" }, "url": "{{baseUrl}}/requests/{{requestId}}/comments" } },
+        { "name": "Assign (lead/admin)", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{leadToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"userId\": \"{{userId}}\"\n}" }, "url": "{{baseUrl}}/requests/{{requestId}}/assignee" } },
+        { "name": "Change status (lead approval for resolved/closed)", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{leadToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}" }, "url": "{{baseUrl}}/requests/{{requestId}}/status" } },
+        { "name": "Escalate (lead/admin)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{leadToken}}" }], "url": "{{baseUrl}}/requests/{{requestId}}/escalate" } },
+        { "name": "Approve resolution (lead/admin)", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{leadToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"RESOLVED\"\n}" }, "url": "{{baseUrl}}/requests/{{requestId}}/status" } }
+      ]
+    },
+    {
+      "name": "Tenant administration",
+      "item": [
+        { "name": "List branches", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/branches" } },
+        { "name": "Login as admin", "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"] } }], "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@acme.local\",\n  \"password\": \"AcmeAdmin2026!\"\n}" }, "url": "{{baseUrl}}/auth/login" } },
+        { "name": "Read audit log (admin)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/audit-logs?limit=50" } },
+        { "name": "Logout all sessions (admin/user)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/auth/logout-all" } }
+      ]
+    }
+  ]
+}
