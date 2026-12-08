@@ -1,0 +1,538 @@
+.docket {
+  --ink: var(--acme-ink);
+  --accent: #203f58;
+  --line: #cfd1cd;
+  --text-light: var(--acme-muted);
+  --display: var(--acme-display);
+  --canvas: var(--acme-paper);
+  --rail: var(--acme-navy);
+  --amber: var(--acme-amber);
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 16px/1.4 var(--acme-body);
+}
+
+.docket-rail {
+  grid-row: 1 / -1;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-height: 100svh;
+  color: #f6f7f8;
+  background: var(--rail);
+  box-shadow: 0 100vh var(--rail);
+  padding: 18px 7px;
+}
+
+.docket-mark {
+  display: grid;
+  place-items: center;
+  width: 41px;
+  height: 41px;
+  margin: 0 auto 32px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font: 600 24px/1 var(--display);
+  color: inherit;
+  text-decoration: none;
+}
+
+.docket-rail nav {
+  display: grid;
+  gap: 9px;
+}
+
+.docket-rail nav a {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  min-height: 72px;
+  padding: 12px 4px;
+  border-inline-start: 4px solid transparent;
+  border-radius: 5px;
+  color: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.docket-rail nav a:hover,
+.docket-rail nav a[aria-current] {
+  background: #294557;
+}
+
+.docket-rail nav a[aria-current] {
+  border-inline-start-color: var(--amber);
+}
+
+.docket-header {
+  position: static;
+  grid-column: 2;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  min-height: 67px;
+  margin: 0 clamp(19px, 2.45vw, 36px);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.docket-header .docket-brand {
+  color: var(--ink);
+  font: 600 clamp(21px, 2.2vw, 32px)/1.05 var(--display);
+}
+
+.docket-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.docket-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  background: #e2e7e9;
+  font-weight: 700;
+}
+
+.docket-person {
+  display: grid;
+  line-height: 1.15;
+  white-space: nowrap;
+  margin-right: 8px;
+}
+.docket-person small {
+  color: var(--text-light);
+  text-transform: capitalize;
+}
+
+.docket .docket-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid #a7b0b5;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.docket .docket-secondary:hover {
+  background: #e9eceb;
+}
+
+.docket .docket-main {
+  grid-column: 2;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 36px clamp(19px, 2.45vw, 36px) 45px;
+}
+.docket h1 {
+  margin: 0 0 20px;
+  color: var(--ink);
+  font: 600 clamp(36px, 3.3vw, 48px)/1 var(--display);
+  letter-spacing: 0;
+}
+
+.docket-filters {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(130px, 215px) minmax(130px, 215px) minmax(
+      240px,
+      520px
+    );
+  gap: 18px;
+  border: 0;
+  padding: 0;
+  margin: 0 0 26px;
+}
+.docket-filters label {
+  margin: 0;
+  font-size: 15px;
+}
+.docket-filters select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.docket-filters :is(select, input) {
+  min-height: 46px;
+  border-color: #a7b0b5;
+  color: var(--ink);
+  background: #fbfbf8;
+  font-weight: 400;
+}
+.docket-filters label {
+  margin-bottom: 5px;
+}
+.docket-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.docket-search > svg {
+  position: absolute;
+  inset-inline-start: 11px;
+  pointer-events: none;
+}
+.docket-search > input {
+  min-width: 0;
+  padding-inline-start: 39px;
+  border-radius: 6px 0 0 6px;
+}
+.docket-search button {
+  min-height: 46px;
+  padding-inline: 12px;
+  background: var(--accent);
+  border-radius: 0 6px 6px 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.docket-search button[type='button'] {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: #fbfbf8;
+  border: 1px solid #a7b0b5;
+  border-inline: 0;
+  border-radius: 0;
+}
+
+.docket-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+}
+.docket-deadline-col {
+  width: 13%;
+}
+.docket-branch-col {
+  width: 15%;
+}
+.docket-priority-col {
+  width: 12%;
+}
+.docket-status-col {
+  width: 19%;
+}
+.docket-table :is(th, td) {
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+.docket-table thead {
+  border-bottom: 1px solid #83919b;
+}
+.docket-table thead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+}
+.docket-table .docket-group th {
+  padding: 17px 0 8px;
+  font: 600 25px/1.1 var(--display);
+}
+.docket-group th span {
+  display: block;
+  padding: 3px 12px;
+  background: #eceeea;
+  border-inline-start: 4px solid #85929c;
+  border-radius: 2px;
+}
+.docket-group[data-attention='true'] th span {
+  border-inline-start-color: var(--amber);
+  background: transparent;
+}
+.docket-row {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+.docket-row:hover,
+.docket-row:focus-within {
+  background: #fbefd9;
+}
+.docket-row td {
+  height: 61px;
+}
+.docket-row time {
+  display: inline-block;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.docket-row time[data-due] {
+  padding: 2px 7px;
+  background: #fce9c0;
+  color: #744302;
+  border-radius: 6px;
+}
+.docket-row time[data-due='overdue'] {
+  color: #872e1f;
+  background: #f7e1d9;
+}
+.docket-request {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.docket-request > svg {
+  flex-shrink: 0;
+  color: #304d61;
+}
+.docket-request small {
+  display: block;
+  color: var(--text-light);
+  font-size: 13px;
+}
+.docket-request .docket-mobile-branch,
+.docket-request .docket-mobile-status {
+  display: none;
+}
+.docket-open {
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  padding: 0;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+.docket-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.docket-open:focus-visible {
+  outline: none;
+}
+.docket-open:focus-visible::after {
+  outline: 2px solid #915706;
+  outline-offset: -2px;
+}
+.docket-priority {
+  text-transform: capitalize;
+}
+.docket-priority::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #7f8a90;
+}
+.docket-priority[data-priority='HIGH']::before {
+  background: #be761a;
+}
+.docket-priority[data-priority='URGENT']::before {
+  background: #a44634;
+}
+.docket .badge {
+  color: #2c3355;
+  background: #e7e6f3;
+}
+.docket .badge[data-state='IN_PROGRESS'] {
+  color: #173b58;
+  background: #d9eaf9;
+}
+.docket .badge[data-state='ESCALATED'] {
+  color: #7e2e22;
+  background: #f8e4dd;
+}
+.docket .badge[data-state='RESOLVED'] {
+  color: #265342;
+  background: #e0eee7;
+}
+.docket .badge[data-state='CLOSED'] {
+  color: #3a4c58;
+  background: #e5eaed;
+}
+.docket-arrow {
+  float: inline-end;
+  margin-top: 3px;
+  color: #435968;
+}
+.docket-more {
+  margin-top: 20px;
+}
+.docket-empty {
+  padding: 56px 14px;
+  text-align: center;
+  color: var(--text-light);
+}
+.docket-empty h2 {
+  font: 600 28px/1.1 var(--display);
+  color: var(--ink);
+}
+.docket-empty p {
+  margin: 0;
+}
+
+.docket-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  max-height: none;
+  width: min(100%, 620px);
+  max-width: none;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+}
+.docket-drawer::backdrop {
+  background: #11233175;
+}
+.docket-drawer-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+  font: 600 26px/1 var(--display);
+}
+.docket-drawer .detail {
+  padding: 24px;
+  border: 0;
+  background: transparent;
+  min-inline-size: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 1050px) {
+  .docket-deadline-col {
+    width: 16%;
+  }
+  .docket-priority-col {
+    width: 12%;
+  }
+  .docket-status-col {
+    width: 20%;
+  }
+  .docket-arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .docket {
+    grid-template-columns: 71px minmax(0, 1fr);
+  }
+  .docket-filters {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .docket-filters form {
+    grid-column: 1 / -1;
+  }
+  .docket-priority-col,
+  .docket-priority-cell {
+    display: none;
+  }
+  .docket-priority-col {
+    width: 0;
+  }
+  .docket-branch-col {
+    width: 20%;
+  }
+  .docket-status-col {
+    width: 23%;
+  }
+}
+
+@media (max-width: 600px) {
+  .docket {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+  .docket .docket-rail {
+    grid-row: 2;
+    position: static;
+    min-height: 0;
+    padding: 0 12px;
+    box-shadow: none;
+  }
+  .docket-mark {
+    display: none;
+  }
+  .docket-rail nav {
+    display: flex;
+    gap: 4px;
+  }
+  .docket-rail nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 7px 10px;
+  }
+  .docket-rail nav a svg {
+    width: 18px;
+  }
+  .docket-header,
+  .docket .docket-main {
+    grid-column: 1;
+  }
+  .docket-header {
+    margin: 0 12px;
+    gap: 8px;
+  }
+  .docket-avatar,
+  .docket-person {
+    display: none;
+  }
+  .docket .docket-main {
+    padding: 24px 12px 35px;
+  }
+  .docket-table :is(th, td) {
+    padding-inline: 7px;
+  }
+  .docket-deadline-col {
+    width: 28%;
+  }
+  .docket-request-col {
+    width: 72%;
+  }
+  .docket-branch-col,
+  .docket-branch-cell,
+  .docket-status-col,
+  .docket-status-cell {
+    display: none;
+  }
+  .docket-branch-col,
+  .docket-status-col {
+    width: 0;
+  }
+  .docket-request {
+    gap: 8px;
+  }
+  .docket-request > svg {
+    display: none;
+  }
+  .docket-request .docket-mobile-branch {
+    display: block;
+  }
+  .docket-request .docket-mobile-status {
+    display: inline-block;
+    margin-top: 3px;
+  }
+}

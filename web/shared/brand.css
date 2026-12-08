@@ -1,0 +1,13 @@
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource-variable/source-sans-3';
+
+:root {
+  --acme-navy: #132736;
+  --acme-ink: #172a3b;
+  --acme-paper: #f7f7f3;
+  --acme-muted: #52606b;
+  --acme-rule: #c8cdc9;
+  --acme-amber: #eda826;
+  --acme-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --acme-body: 'Source Sans 3 Variable', system-ui, sans-serif;
+}

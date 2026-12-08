@@ -1,0 +1,205 @@
+@import './shared/brand.css';
+
+:root {
+  color-scheme: light;
+  font: 16px/1.45 var(--acme-body);
+  background: var(--acme-paper);
+  color: var(--acme-ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+
+.landing {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  min-height: 100svh;
+}
+
+.intro {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: clamp(26px, 4vw, 64px);
+  background: var(--acme-navy);
+  color: var(--acme-paper);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font: 600 27px/1 var(--acme-display);
+}
+
+.wordmark-mark {
+  display: grid;
+  place-items: center;
+  width: 41px;
+  height: 41px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  color: #f5ca76;
+  font-size: 24px;
+}
+
+.intro-copy {
+  align-self: center;
+  padding-block: 55px 78px;
+}
+
+.intro h1 {
+  max-width: 9ch;
+  margin: 0;
+  font: 600 clamp(58px, 7.6vw, 123px)/0.91 var(--acme-display);
+  letter-spacing: -0.026em;
+}
+
+.intro h1 span {
+  display: block;
+}
+
+.intro p {
+  max-width: 31ch;
+  margin: 30px 0 0;
+  padding-inline-start: 17px;
+  border-inline-start: 3px solid var(--acme-amber);
+  color: #d9e4e9;
+  font-size: clamp(17px, 1.5vw, 22px);
+}
+
+.workspaces {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 46px clamp(30px, 6.1vw, 108px);
+}
+
+.workspace-content {
+  width: min(100%, 630px);
+}
+
+.workspace-content h2 {
+  margin: 0 0 22px;
+  font: 600 clamp(33px, 3.3vw, 52px)/1 var(--acme-display);
+  letter-spacing: -0.012em;
+}
+
+.workspace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--acme-rule);
+}
+
+.workspace-list li {
+  border-bottom: 1px solid var(--acme-rule);
+}
+
+.workspace-link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 134px;
+  padding: 20px 12px;
+  color: var(--acme-ink);
+  text-decoration: none;
+}
+.workspace-link:hover {
+  background: #edf0eb;
+}
+.workspace-link:focus-visible {
+  outline: 3px solid #a35c06;
+  outline-offset: -3px;
+  background: #edf0eb;
+}
+
+.workspace-role {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--acme-muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.workspace-link h3 {
+  margin: 0;
+  font: 600 clamp(27px, 2.65vw, 39px)/1 var(--acme-display);
+}
+
+.workspace-link p {
+  margin: 6px 0 0;
+  color: var(--acme-muted);
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.workspace-open {
+  align-self: center;
+  padding: 7px 14px;
+  border: 1px solid #9eaab0;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.workspace-link:is(:hover, :focus-visible) .workspace-open {
+  border-color: var(--acme-navy);
+  background: var(--acme-navy);
+  color: var(--acme-paper);
+}
+
+.workspace-help {
+  margin: 19px 0 0;
+  color: var(--acme-muted);
+  font-size: 15px;
+}
+
+@media (max-width: 720px) {
+  .landing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .intro {
+    padding: 20px 24px 29px;
+  }
+  .wordmark {
+    font-size: 23px;
+  }
+  .wordmark-mark {
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
+  }
+  .intro-copy {
+    padding-block: 28px 0;
+  }
+  .intro h1 {
+    max-width: 100%;
+    font-size: clamp(44px, 9.8vw, 68px);
+  }
+  .intro h1 span {
+    display: inline;
+  }
+  .intro p {
+    margin-top: 16px;
+  }
+  .workspaces {
+    padding: 26px 24px 32px;
+  }
+  .workspace-content h2 {
+    margin-bottom: 15px;
+  }
+  .workspace-link {
+    min-height: 108px;
+    padding: 14px 4px;
+  }
+  .workspace-link p {
+    font-size: 15px;
+  }
+  .workspace-open {
+    padding-inline: 9px;
+  }
+}

@@ -1,0 +1,241 @@
+@import './brand.css';
+
+.sign-in {
+  display: grid;
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  max-width: none;
+  min-height: 100svh;
+  margin: 0;
+  padding: 0;
+  background: var(--acme-paper);
+  color: var(--acme-ink);
+  font: 16px/1.45 var(--acme-body);
+}
+
+.sign-in__identity {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  padding: clamp(25px, 4vw, 64px);
+  background: var(--acme-navy);
+  color: var(--acme-paper);
+}
+
+.sign-in__brand {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 13px;
+  color: inherit;
+  text-decoration: none;
+  font: 600 27px/1 var(--acme-display);
+}
+
+.sign-in__mark {
+  display: grid;
+  place-items: center;
+  width: 41px;
+  height: 41px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  color: #f5ca76;
+  font-size: 24px;
+}
+
+.sign-in__intro {
+  align-self: center;
+  padding: 38px 0 64px;
+}
+
+.sign-in__product {
+  color: #d9e4e9;
+  font-weight: 600;
+  margin: 0 0 15px;
+}
+
+.sign-in__workspace {
+  margin: 0;
+  max-width: 9ch;
+  font: 600 clamp(52px, 7.4vw, 113px)/0.92 var(--acme-display);
+  letter-spacing: -0.024em;
+}
+
+.sign-in__context {
+  max-width: 32ch;
+  margin: 25px 0 0;
+  border-inline-start: 3px solid var(--acme-amber);
+  padding-inline-start: 16px;
+  color: #d9e4e9;
+  font-size: clamp(17px, 1.45vw, 21px);
+}
+
+.sign-in__body {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  width: min(100%, 570px);
+  justify-self: center;
+  min-width: 0;
+  padding: 34px clamp(24px, 4.5vw, 70px) 26px;
+}
+
+.sign-in__content {
+  align-self: center;
+  min-width: 0;
+  padding: 24px 0 36px;
+}
+
+.sign-in h1 {
+  margin: 0 0 7px;
+  font: 600 clamp(46px, 5vw, 72px)/0.95 var(--acme-display);
+  letter-spacing: -0.024em;
+}
+
+.sign-in__description {
+  color: var(--acme-muted);
+  margin: 0 0 25px;
+}
+
+.sign-in fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sign-in label {
+  margin: 0 0 6px;
+  font-weight: 650;
+}
+
+.sign-in input {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 5px;
+  border: 1px solid #8a99a0;
+  margin: 0 0 17px;
+  padding: 10px 12px;
+  background: #fff;
+  color: var(--acme-ink);
+}
+
+.sign-in :is(input, button, a):focus-visible {
+  outline: 2px solid #9a600a;
+  outline-offset: 3px;
+}
+
+.sign-in__brand:focus-visible {
+  outline-color: #f5ca76;
+}
+
+.sign-in__password {
+  position: relative;
+}
+
+.sign-in__password input {
+  padding-inline-end: 72px;
+}
+
+.sign-in__password button {
+  position: absolute;
+  inset: 2px 2px auto auto;
+  height: 44px;
+  color: var(--acme-ink);
+  background: transparent;
+  border-radius: 4px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.sign-in__password button:hover:not(:disabled) {
+  background: #edf0eb;
+}
+
+.sign-in .sign-in__submit {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 5px;
+  background: var(--acme-navy);
+  color: var(--acme-paper);
+  font-weight: 650;
+}
+
+.sign-in .sign-in__submit:hover:not(:disabled) {
+  background: #274659;
+}
+
+.sign-in__switch {
+  display: inline-flex;
+  align-items: center;
+  color: var(--acme-ink);
+  min-height: 44px;
+  margin-top: 10px;
+  font-weight: 650;
+  font-size: 15px;
+  text-underline-offset: 4px;
+}
+
+.sign-in__error:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sign-in__error {
+  color: #802d24;
+  border-inline-start: 3px solid #a34d42;
+  padding: 9px 11px;
+  background: #f7e9e4;
+  font-size: 15px;
+  margin: 0 0 14px;
+}
+
+.sign-in__footer {
+  border-top: 1px solid var(--acme-rule);
+  padding-top: 13px;
+  color: var(--acme-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 760px) {
+  .sign-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .sign-in__identity {
+    padding: 20px 24px 25px;
+  }
+
+  .sign-in__brand {
+    font-size: 23px;
+  }
+  .sign-in__mark {
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
+  }
+  .sign-in__intro {
+    padding: 19px 0 0;
+  }
+  .sign-in__product {
+    margin-bottom: 5px;
+    font-size: 14px;
+  }
+  .sign-in__workspace {
+    max-width: none;
+    font-size: clamp(37px, 8vw, 49px);
+  }
+  .sign-in__context {
+    display: none;
+  }
+  .sign-in__body {
+    padding-top: 24px;
+  }
+  .sign-in__content {
+    align-self: start;
+    padding-top: 0;
+    padding-bottom: 19px;
+  }
+}
