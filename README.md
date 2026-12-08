@@ -33,8 +33,8 @@ Stop the stack with `Ctrl+C`, or run `docker compose down`. Add `--volumes` to r
 
 All demo users belong to the `Acme Training` organization. The lead and associate have Head Office membership; the admin can access both branches.
 
-| Role      | Email                     | Password                |
-| --------- | ------------------------- | ----------------------- |
+| Role      | Email                  | Password             |
+| --------- | ---------------------- | -------------------- |
 | Admin     | `admin@acme.local`     | `AcmeAdmin2026!`     |
 | Lead      | `lead@acme.local`      | `AcmeLead2026!`      |
 | Associate | `associate@acme.local` | `AcmeAssociate2026!` |
