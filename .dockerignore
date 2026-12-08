@@ -1,0 +1,17 @@
+node_modules
+.pnpm-store
+dist
+.git
+.env
+coverage
+.agents
+AGENTS.md
+test
+
+.env.*
+!.env.example
+*.tsbuildinfo
+
+**/node_modules
+**/dist
+dist-e2e
