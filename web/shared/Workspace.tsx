@@ -11,7 +11,7 @@ import type {
   User,
   WorkspaceProps,
 } from './types';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ApiError, createClient } from './client';
 import { SignIn } from './SignIn';
 import { downloadDeadline } from './calendar';
@@ -141,6 +141,11 @@ const initialDeskFilters: QueueFilters = {
 export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
   const desk = Boolean(DeskQueue);
   const [deskFilters, setDeskFilters] = useState(initialDeskFilters);
+  const [restoring, setRestoring] = useState(true);
+  const [portalSearch, setPortalSearch] = useState('');
+  const [portalSearchText, setPortalSearchText] = useState('');
+  const portalOpener = useRef<HTMLButtonElement>(null);
+  const portalTitle = useRef<HTMLHeadingElement>(null);
   const [user, setUser] = useState<User | null>(null),
     [branches, setBranches] = useState<Branch[]>([]),
     [members, setMembers] = useState<Member[]>([]);
@@ -173,13 +178,16 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
     setFilter('');
     setDeskFilters(initialDeskFilters);
     setBranchFilter('');
+    setPortalSearch('');
+    setPortalSearchText('');
     setTicket(null);
     setComments([]);
     setCreating(false);
     setMembers([]);
     setBranches([]);
   }
-  if (!client.current) client.current = createClient(reset);
+  if (!client.current)
+    client.current = createClient(desk ? 'desk' : 'portal', reset);
   const session = client.current;
   const { api } = session;
   async function run(fn: () => Promise<unknown>) {
@@ -203,6 +211,7 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
     after: string | null = null,
     branch = branchFilter,
     queue = desk ? deskFilters : undefined,
+    search = portalSearch,
   ) {
     const q = new URLSearchParams({ limit: '20' });
     if (queue) {
@@ -214,6 +223,7 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
     } else {
       if (status) q.set('status', status);
       if (branch) q.set('branchId', branch);
+      if (search) q.set('search', search);
     }
     if (after) q.set('cursor', after);
     let page: TicketPage;
@@ -239,7 +249,24 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
     setCursor(page.nextCursor);
     return page.data;
   }
-  async function open(id: string) {
+  function rememberSelection(id?: string) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set('request', id);
+    else url.searchParams.delete('request');
+    window.history.replaceState(null, '', url);
+  }
+  function closeDetails() {
+    setTicket(null);
+    setCreating(false);
+    rememberSelection();
+    if (!desk) {
+      requestAnimationFrame(() => {
+        if (portalOpener.current?.isConnected) portalOpener.current.focus();
+        else portalTitle.current?.focus();
+      });
+    }
+  }
+  async function open(id: string, remember = false) {
     const path = '/requests/' + encodeURIComponent(id);
     const [item, discussion] = await Promise.all([
       api<Ticket>(path),
@@ -248,6 +275,7 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
     setTicket(item);
     setComments(discussion);
     setCreating(false);
+    if (remember) rememberSelection(item.id);
   }
   async function selectDesktopRequest(items: TicketSummary[]) {
     if (!window.matchMedia('(min-width: 721px)').matches) return;
@@ -268,29 +296,83 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
       );
     }
   }
-  async function login(data: Payload) {
-    await session.login(data);
-    try {
-      const me = await api<User>('/auth/me');
-      if (desk && !me.scopes.includes('request:assign'))
-        throw Error(
-          'A lead or admin account is required for the service desk.',
+  async function loadWorkspace() {
+    const me = await api<User>('/auth/me');
+    if (desk && !me.scopes.includes('request:assign')) {
+      await session.logout();
+      throw new ApiError(
+        403,
+        'A lead or admin account is required for the service desk.',
+      );
+    }
+    const [visibleBranches, colleagues, requests] = await Promise.all([
+      api<Branch[]>('/branches'),
+      desk ? api<Member[]>('/users') : Promise.resolve([]),
+      list(''),
+    ]);
+    setBranches(visibleBranches);
+    setMembers(colleagues);
+    setUser(me);
+
+    const selected = new URLSearchParams(window.location.search).get('request');
+    if (selected && /^[a-f0-9-]{36}$/i.test(selected)) {
+      try {
+        await open(selected);
+        return;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) throw error;
+        rememberSelection();
+        setNotice(
+          'This request could not be opened. Choose another one from the queue.',
         );
-      const [visibleBranches, colleagues, requests] = await Promise.all([
-        api<Branch[]>('/branches'),
-        desk ? api<Member[]>('/users') : Promise.resolve([]),
-        list(''),
-      ]);
-      setBranches(visibleBranches);
-      setMembers(colleagues);
-      setUser(me);
-      if (!desk) await selectDesktopRequest(requests);
-    } catch (e) {
-      await session.logout().catch(() => undefined);
-      reset();
-      throw e;
+      }
+    } else if (!desk) {
+      await selectDesktopRequest(requests);
     }
   }
+
+  async function login(data: Payload) {
+    await session.login(data);
+    await loadWorkspace();
+  }
+
+  const restoreWorkspace = useEffectEvent(async () => {
+    try {
+      if (await session.restore()) await loadWorkspace();
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) {
+        setNotice(
+          error instanceof Error
+            ? error.message
+            : 'Could not restore your session.',
+        );
+      }
+    } finally {
+      setRestoring(false);
+    }
+  });
+  useEffect(() => {
+    const unsubscribe = session.subscribe();
+    void restoreWorkspace();
+    return unsubscribe;
+  }, [session]);
+
+  function filterPortal(
+    status = filter,
+    branch = branchFilter,
+    search = portalSearch,
+  ) {
+    run(async () => {
+      await list(status, null, branch, undefined, search);
+      setFilter(status);
+      setBranchFilter(branch);
+      setPortalSearch(search);
+      setTicket(null);
+      setCreating(false);
+      rememberSelection();
+    });
+  }
+
   async function refreshQueueAfterSave() {
     try {
       await list();
@@ -314,7 +396,10 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
       const updated = await api<Ticket>(path, method, data);
       setTicket(updated);
       setCreating(false);
-      if (created) setComments([]);
+      if (created) {
+        setComments([]);
+        rememberSelection(updated.id);
+      }
       setRows((current) =>
         current.map((row) => (row.id === updated.id ? updated : row)),
       );
@@ -339,6 +424,13 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
       setNotice('Saved.');
     });
   }
+  if (restoring) {
+    return (
+      <main className="session-loading" role="status">
+        Opening your workspace…
+      </main>
+    );
+  }
   if (!user)
     return (
       <SignIn
@@ -351,6 +443,7 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
   function signOut() {
     run(async () => {
       reset();
+      rememberSelection();
       try {
         await session.logout();
       } catch {
@@ -405,8 +498,8 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
             setDeskFilters(next);
           });
         }}
-        onOpen={(id) => run(() => open(id))}
-        onClose={() => setTicket(null)}
+        onOpen={(id) => run(() => open(id, true))}
+        onClose={closeDetails}
         onLoadMore={() => run(() => list('', cursor))}
         onSignOut={signOut}
       />
@@ -453,11 +546,15 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
           aria-label="Requester portal"
         >
           <div className="bar workspace-title">
-            <h1>Branch requests</h1>
-            {Create && (
+            <h1 ref={portalTitle} tabIndex={-1}>
+              Branch requests
+            </h1>
+            {Create && branches.length > 0 && (
               <button
                 className="primary-cta"
-                onClick={() => {
+                onClick={(event) => {
+                  portalOpener.current = event.currentTarget;
+                  rememberSelection();
                   setCreating(true);
                   setTicket(null);
                 }}
@@ -477,39 +574,25 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
                 </span>
               </div>
               <div className="queue-filters">
-                <label>
-                  Status
+                <div>
+                  <label htmlFor="portal-status">Status</label>
                   <select
+                    id="portal-status"
                     value={filter}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      run(async () => {
-                        const page = await list(value);
-                        setFilter(value);
-                        setTicket(null);
-                        setCreating(false);
-                        await selectDesktopRequest(page);
-                      });
-                    }}
+                    onChange={(event) => filterPortal(event.target.value)}
                   >
                     <option value="">All statuses</option>
                     <Options values={statuses} />
                   </select>
-                </label>
-                <label>
-                  Branch
+                </div>
+                <div>
+                  <label htmlFor="portal-branch">Branch</label>
                   <select
+                    id="portal-branch"
                     value={branchFilter}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      run(async () => {
-                        const page = await list(filter, null, value);
-                        setBranchFilter(value);
-                        setTicket(null);
-                        setCreating(false);
-                        await selectDesktopRequest(page);
-                      });
-                    }}
+                    onChange={(event) =>
+                      filterPortal(filter, event.target.value)
+                    }
                   >
                     <option value="">All branches</option>
                     {branches.map((branch) => (
@@ -518,7 +601,30 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
                       </option>
                     ))}
                   </select>
-                </label>
+                </div>
+                <form
+                  className="portal-search"
+                  role="search"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    filterPortal(filter, branchFilter, portalSearchText.trim());
+                  }}
+                >
+                  <label htmlFor="portal-search">Search requests</label>
+                  <div>
+                    <input
+                      id="portal-search"
+                      type="search"
+                      value={portalSearchText}
+                      onChange={(event) =>
+                        setPortalSearchText(event.target.value)
+                      }
+                      maxLength={200}
+                      placeholder="Title or request ID"
+                    />
+                    <button type="submit">Search</button>
+                  </div>
+                </form>
               </div>
               <div className="queue-items">
                 {rows.map((r) => (
@@ -526,7 +632,10 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
                     key={r.id}
                     className="row"
                     aria-pressed={ticket?.id === r.id}
-                    onClick={() => run(() => open(r.id))}
+                    onClick={(event) => {
+                      portalOpener.current = event.currentTarget;
+                      run(() => open(r.id, true));
+                    }}
                   >
                     <strong>{r.title}</strong>
                     <div className="row-meta">
@@ -538,7 +647,7 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
                       </small>
                     </div>
                     <small className="row-branch">
-                      {r.branch.name} · {r.id.slice(0, 8).toUpperCase()}
+                      {r.branch.name} · SD-{r.id.slice(0, 8).toUpperCase()}
                     </small>
                   </button>
                 ))}
@@ -561,13 +670,21 @@ export function Workspace({ DeskQueue, Create, Actions }: WorkspaceProps) {
             >
               {(creating || ticket) && (
                 <button
-                  className="secondary mobile-back"
-                  onClick={() => {
-                    setTicket(null);
-                    setCreating(false);
-                  }}
+                  className={
+                    creating ? 'secondary form-back' : 'secondary mobile-back'
+                  }
+                  onClick={closeDetails}
                 >
                   Back to requests
+                </button>
+              )}
+              {ticket && (
+                <button
+                  type="button"
+                  className="secondary portal-refresh"
+                  onClick={() => run(() => open(ticket.id))}
+                >
+                  Refresh details
                 </button>
               )}
               {creating && Create ? (

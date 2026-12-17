@@ -1,9 +1,6 @@
 import type { CreateProps } from '../shared/types';
 import { createRoot } from 'react-dom/client';
 import { Workspace, Options, fields } from '../shared/Workspace';
-import '@fontsource/baskervville/latin-400.css';
-import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
-import '@fontsource/atkinson-hyperlegible-next/latin-600.css';
 function Create({ branches, submit }: CreateProps) {
   return (
     <>

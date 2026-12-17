@@ -70,9 +70,10 @@ try {
     },
     accessToken,
   );
-  const requester = await browser.newPage({
+  const requesterContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
   });
+  const requester = await requesterContext.newPage();
   const lead = await browser.newPage({
     viewport: { width: 1487, height: 1058 },
   });
@@ -95,7 +96,7 @@ try {
     await page.getByLabel('Work email').fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
     const loginResponse = page.waitForResponse((res) =>
-      res.url().endsWith('/api/auth/login'),
+      res.url().endsWith('/api/auth/browser/' + app + '/login'),
     );
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     const response = await loginResponse;
@@ -126,7 +127,7 @@ try {
       throw Error(detail || error.message);
     });
   await requester.getByRole('button', { name: 'New request' }).click();
-  const title = 'Printer offline ' + run;
+  const title = 'Printer offline at reception - ' + run.slice(0, 8);
   await requester.getByLabel('Title', { exact: true }).fill(title);
   await requester
     .getByLabel('Description')
@@ -140,12 +141,34 @@ try {
   const creation = await created;
   assert.equal(creation.status(), 201, await creation.text());
   await requester.getByRole('heading', { name: title }).waitFor();
+  await requester.reload();
+  await requester.getByRole('heading', { name: title }).waitFor();
+  const requesterCookies = await requester
+    .context()
+    .cookies(base + '/api/auth/browser/portal/refresh');
+  assert.ok(
+    requesterCookies.some(
+      (cookie) =>
+        cookie.httpOnly &&
+        cookie.sameSite === 'Strict' &&
+        cookie.path === '/api/auth/browser/portal',
+    ),
+  );
+  assert.doesNotMatch(
+    await requester.evaluate(() => document.cookie),
+    /acme_session/,
+  );
+
   assert.ok(
     await requester.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
     'mobile overflow',
   );
+  const otherTab = await requesterContext.newPage();
+  await Promise.all([otherTab.goto(base + '/portal/'), requester.reload()]);
+  await otherTab.getByRole('heading', { name: 'Branch requests' }).waitFor();
+  await requester.getByRole('heading', { name: title }).waitFor();
   let commentReads = 0;
   requester.on('request', (request) => {
     if (
@@ -186,6 +209,7 @@ try {
     'requester cannot escalate directly through the API',
   );
   await signin(lead, 'desk', 'lead@acme.local', 'AcmeLead2026!');
+  await lead.reload();
   const queue = lead.getByRole('table', { name: 'Service requests' });
   const deadline = queue.getByRole('columnheader', { name: 'Deadline' });
   const search = lead.getByRole('textbox', { name: 'Search requests' });
@@ -319,9 +343,16 @@ try {
   await requester
     .getByRole('button', { name: 'Sign in', exact: true })
     .waitFor();
+  await otherTab
+    .getByRole('button', { name: 'Sign in', exact: true })
+    .waitFor();
+  await requester.reload();
+  await requester
+    .getByRole('button', { name: 'Sign in', exact: true })
+    .waitFor();
   assert.deepEqual(pageErrors, [], 'browser runtime errors');
   console.log(
-    'Passed: role gate, mobile creation, comment, calendar timestamp, deadline sorting, request search, branch and status filtering, drawer focus, assignment, email delivery, resolution, closure and sign-out.',
+    'Passed: role gate, session restore after reload, sign-out persists after reload, mobile creation, comment, calendar timestamp, deadline sorting, request search, branch and status filtering, drawer focus, assignment, email delivery, resolution, closure and sign-out.',
   );
 } finally {
   await browser.close();
